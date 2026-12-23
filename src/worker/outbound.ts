@@ -36,7 +36,7 @@ export function urlProblem(raw: string, allowedHosts: string): string | null {
   const patterns = allowedHosts.split(",").map((p) => p.trim()).filter(Boolean);
   const allowed = patterns.some((p) => p === "*" || p === host || (p.startsWith("*.") && host.endsWith(p.slice(1))));
   if (allowed) return null;
-  return `This public demo can only send to ${patterns.join(", ")}. That stops it being used to flood other people's sites.`;
+  return `This public demo can only send to ${patterns.join(", ")}. That stops it being used to flood other people’s sites.`;
 }
 
 /** Signs a delivery the way standardwebhooks.com describes. */

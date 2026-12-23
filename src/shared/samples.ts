@@ -77,7 +77,8 @@ function shopify(at: number): Sample {
       "content-type": "application/json", "x-shopify-topic": topic, "x-shopify-webhook-id": crypto.randomUUID(),
       "x-shopify-shop-domain": "fern-and-kiln.example.com",
     },
-    body: pretty({
+    // Shopify sends it all on one line.
+    body: JSON.stringify({
       id: 5_900_000_000_000 + orderNumber,
       name,
       created_at: new Date(at).toISOString(),

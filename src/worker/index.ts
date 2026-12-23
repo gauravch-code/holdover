@@ -158,8 +158,8 @@ app.put("/api/w/:token/alert-url", async (c) => {
 
 app.post("/api/w/:token/reset", async (c) => {
   const { ledger, secret } = workspace(c);
-  const { utcOffset } = await input(c);
-  await ledger.reset(secret, offset(utcOffset));
+  const { utcOffset, empty } = await input(c);
+  await ledger.reset(secret, offset(utcOffset), empty === true);
   return c.json({ ok: true });
 });
 

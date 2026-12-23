@@ -136,7 +136,7 @@ export class Ledger extends DurableObject<Env> {
     const events = this.sql.exec<EventSummary & Record<string, SqlStorageValue>>(
       `SELECT ${SUMMARY_COLUMNS} FROM events WHERE seq > ? ORDER BY seq`, same ? sinceSeq : 0).toArray();
     return {
-      epoch: this.meta.epoch!, now: Date.now(), seq: events.at(-1)?.seq ?? (same ? sinceSeq : 0),
+      epoch: this.meta.epoch!, samples: Number(this.meta.samples ?? 0), now: Date.now(), seq: events.at(-1)?.seq ?? (same ? sinceSeq : 0),
       sources: this.sources(), apps, alertUrl: this.meta.alertUrl || null, events, lanes,
     };
   }
@@ -231,8 +231,8 @@ export class Ledger extends DurableObject<Env> {
     await this.fill(utcOffsetMinutes);
   }
 
-  /** Back to the first-visit state. Same link, fresh lanes. */
-  async reset(secret: string, utcOffsetMinutes: number) {
+  /** Same link, fresh lanes: with the sample night, or with nothing at all. */
+  async reset(secret: string, utcOffsetMinutes: number, empty: boolean) {
     this.check(secret);
     const old = this.apps();
     this.ctx.storage.transactionSync(() => {
@@ -240,10 +240,10 @@ export class Ledger extends DurableObject<Env> {
     });
     this.save("alertUrl", "");
     await Promise.all(old.map((app) => this.destroyApp(app)));
-    await this.fill(utcOffsetMinutes);
+    await this.fill(utcOffsetMinutes, empty);
   }
 
-  private async fill(utcOffsetMinutes: number) {
+  private async fill(utcOffsetMinutes: number, empty = false) {
     this.save("epoch", randomId(6));
     this.save("lastSeen", String(Date.now()));
     const sources = [this.addSource("stripe", "Stripe"), this.addSource("shopify", "Shopify"), this.addSource("github", "GitHub")];
@@ -252,6 +252,10 @@ export class Ledger extends DurableObject<Env> {
     await this.insertApp("Analytics", null, [stripe, shopify, github]);
 
     const now = Date.now();
+    await this.ctx.storage.setAlarm(now + EXPIRES_AFTER + 1);
+    this.save("samples", "0");
+    if (empty) return;
+
     const outageAt = lastNight(now, utcOffsetMinutes);
     const events = pastEvents(sources, outageAt, now).map((e, i) => ({ ...e, seq: i + 1, eventId: this.eventId(i + 1) }));
     const encoder = new TextEncoder();
@@ -262,9 +266,9 @@ export class Ledger extends DurableObject<Env> {
           d.type, d.title, d.customer, d.amount, d.currency, JSON.stringify(e.headers), encoder.encode(e.body).buffer);
       }
     });
+    this.save("samples", String(events.length));
     await Promise.all(this.apps().map((app) =>
       this.lane(app.id).seed(laneHistory(app, events, outageAt, app.id === fulfillment))));
-    await this.ctx.storage.setAlarm(now + EXPIRES_AFTER + 1);
   }
 
   newSource(secret: string, kind: SourceKind, name: string): Source {

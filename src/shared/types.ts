@@ -97,6 +97,8 @@ export interface LaneView {
 
 export interface Changes {
   epoch: string;
+  /** Events up to this number were made up when the workspace was filled. */
+  samples: number;
   now: number;
   seq: number;
   sources: Source[];
