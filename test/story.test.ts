@@ -14,7 +14,7 @@ function lane(name: string, state: LaneState, outages: Outage[], deliveries: [De
     appId: name, state, nextProbeAt: null, rev: 1, outages, alerts: [],
     app: { id: name, name, url: null, alertAfterMinutes: 5, sourceIds: ["s"], test: null },
     deliveries: new Map(deliveries.map(([s, outageId], i) =>
-      [i + 1, { seq: i + 1, state: s, attempts: 1, outageId, deliveredAt: null, lastStatus: null, lastMs: null, rev: 1 }])),
+      [i + 1, { seq: i + 1, state: s, attempts: 1, outageId, deliveredAt: null, lastTriedAt: null, lastStatus: null, lastMs: null, rev: 1 }])),
   };
 }
 const event = (seq: number, customer: string | null, amount: number | null): EventSummary =>

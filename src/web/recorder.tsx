@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { EventSummary, Outage } from "../shared/types";
+import type { Delivery, EventSummary, Outage } from "../shared/types";
 import { dayName, money, time, timeWithSeconds } from "./format";
 import { ReplayDialog } from "./replay";
 import { type Go, eventPath } from "./routes";
@@ -181,7 +181,7 @@ function Legend() {
 }
 
 function Stuck({ world, stuck, open, replay }: {
-  world: World; stuck: { lane: Lane; delivery: { seq: number; lastStatus: number | null } }[]; open: (seq: number) => void; replay: (seqs: number[]) => void;
+  world: World; stuck: { lane: Lane; delivery: Delivery }[]; open: (seq: number) => void; replay: (seqs: number[]) => void;
 }) {
   const rows = stuck.flatMap((s) => {
     const event = world.events.get(s.delivery.seq);
@@ -197,7 +197,7 @@ function Stuck({ world, stuck, open, replay }: {
             <a href={eventPath(event.seq)} onClick={(e) => { e.preventDefault(); open(event.seq); }}>
               <span class="who">{event.customer ?? "No customer"}</span>
               <span class="what">{event.title}{event.amount !== null && event.currency && <b>{money(event.amount, event.currency)}</b>}</span>
-              <span class="why">{lane.app.name} {delivery.lastStatus ? `refused it (${delivery.lastStatus})` : "kept failing on it"} at {timeWithSeconds(event.receivedAt).slice(0, 5)}</span>
+              <span class="why">{lane.app.name} {delivery.lastStatus ? `refused it (${delivery.lastStatus})` : "kept failing on it"}{delivery.lastTriedAt !== null && ` at ${time(delivery.lastTriedAt)}`}</span>
             </a>
             <button class="quiet" onClick={() => replay([event.seq])}>Replay…</button>
           </li>

@@ -29,7 +29,7 @@ export interface QueuedEvent {
 }
 
 export interface LaneHistory {
-  deliveries: (QueuedEvent & Omit<Delivery, "rev">)[];
+  deliveries: (QueuedEvent & Omit<Delivery, "rev" | "lastTriedAt">)[];
   attempts: (Attempt & { seq: number })[];
   outages: Outage[];
   alerts: Alert[];
@@ -70,7 +70,8 @@ const ALERT_SETTLE_MS = 10_000;
 const HOUR = 3_600_000;
 
 const DELIVERY_COLUMNS = `seq, state, attempts, outage_id AS outageId, delivered_at AS deliveredAt,
-  last_status AS lastStatus, last_ms AS lastMs, rev`;
+  last_status AS lastStatus, last_ms AS lastMs, rev,
+  (SELECT max(at) FROM attempts WHERE attempts.seq = deliveries.seq) AS lastTriedAt`;
 const OUTAGE_COLUMNS = `id, started_at AS startedAt, answered_at AS answeredAt, caught_up_at AS caughtUpAt, cause`;
 
 export class Lane extends DurableObject<Env> {

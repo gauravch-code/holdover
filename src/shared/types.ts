@@ -60,6 +60,8 @@ export interface Delivery {
   /** Set when the event was held by an outage. Stays set after recovery. */
   outageId: number | null;
   deliveredAt: number | null;
+  /** When the latest try began. The same time the event's own page shows. */
+  lastTriedAt: number | null;
   lastStatus: number | null;
   lastMs: number | null;
   rev: number;

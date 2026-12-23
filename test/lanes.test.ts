@@ -159,6 +159,19 @@ describe("the workspace", () => {
     expect((await w.lane("Analytics")).outages).toHaveLength(0);
   });
 
+  it("says when the app refused an event, not when the event arrived", async () => {
+    const w = await Workspace.create();
+    const lane = await w.lane("Fulfillment");
+    for (const stuck of lane.deliveries.filter((d) => d.state === "needs_you")) {
+      const event = await w.event(stuck.seq);
+      const log = event.deliveries.find((d) => d.appId === lane.appId)!.attemptLog;
+      expect(stuck.lastTriedAt).toBe(log.at(-1)!.at);
+      // Held through the outage, so it was refused after the app came back.
+      expect(stuck.lastTriedAt).toBeGreaterThanOrEqual(lane.outages[0]!.answeredAt!);
+      expect(event.receivedAt).toBeLessThan(lane.outages[0]!.answeredAt!);
+    }
+  });
+
   it("can't be opened with a wrong secret or read from an address", async () => {
     const w = await Workspace.create();
     const guess = new Workspace(w.token.slice(0, 10) + "a".repeat(24));
