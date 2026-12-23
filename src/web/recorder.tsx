@@ -63,6 +63,7 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
   return (
     <main>
       <section class={`story ${story.tone}`} aria-live="polite">
+        <LineSignal lanes={world.lanes} />
         <h1>{story.headline}</h1>
         <p>{story.detail}</p>
         {aboutSamples && <p class="fine">That night is made up. To watch an outage happen, press Simulate outage below.</p>}
@@ -123,6 +124,25 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
       {story.stuck.length > 0 && <Stuck world={world} stuck={story.stuck} open={open} replay={(seqs) => setReplaying(seqs)} />}
       {replaying && <ReplayDialog store={store} world={world} seqs={replaying} onClose={() => setReplaying(null)} />}
     </main>
+  );
+}
+
+/** One signal for the whole railway, showing its worst line. */
+function LineSignal({ lanes }: { lanes: Lane[] }) {
+  const stopped = lanes.filter((l) => l.state === "paused" || l.state === "probing");
+  const worst = stopped[0] ?? lanes.find((l) => l.state === "recovering");
+  const words = stopped.length > 1 ? `${stopped.length} lines stopped` : stopped.length ? "1 line stopped"
+    : worst ? "1 line refilling" : lanes.length ? "All lines running" : "No lines yet";
+  return (
+    <p class={`line-signal ${worst?.state ?? "healthy"}`}>
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+        <path class="post" d="M22 94V8M10 94h24" />
+        <circle class="post" cx="22" cy="8" r="3" />
+        <g class="arm"><path class="blade" d="M22 18h62l-7 8 7 8H22z" /><path class="stripe" d="M66 18v16" /></g>
+        <circle class="pivot" cx="22" cy="26" r="4" />
+      </svg>
+      <span>{words}</span>
+    </p>
   );
 }
 

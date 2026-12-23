@@ -1,5 +1,5 @@
 import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource-variable/besley/wght.css";
+import "@fontsource-variable/national-park/wght.css";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Bench, createWorkspace } from "./bench";
