@@ -1,0 +1,59 @@
+/* Second look: the instrument itself. Green-grey chart paper, lettering cut
+   like a panel label, and one large signal that answers "is anything stopped?"
+   before a word is read. */
+.line-signal { display: none; }
+
+[data-look="b"] {
+  --paper: #dbe3da;
+  --sheet: #f2f6ee;
+  --grid: #d9e6da;
+  --grid-strong: #b4cbb8;
+  --rule: #93aa98;
+  --ink: #121a17;
+  --ink-soft: #45544c;
+  --red: #b82c0a;
+  --green: #0a5a3a;
+  --display: "National Park Variable", "Archivo Variable", sans-serif;
+
+  h1 { font-weight: 640; font-size: clamp(1.95rem, 4.3vw, 3rem); line-height: 1.06; letter-spacing: -0.005em; }
+  h2 { font-weight: 640; font-size: 1.25rem; }
+  .wordmark { font-weight: 720; font-size: 1.4rem; letter-spacing: 0; }
+  dialog h2 { font-weight: 640; font-size: 1.65rem; }
+  .log .day, .empty { font-weight: 600; }
+  .bench { background: #17211d; color: #eef4ea; }
+  .bench dialog { color: var(--ink); }
+  .bench-bar p, .bench legend { color: #b9c8bd; }
+  .bench > .bench-bar .bench-title { font-weight: 640; font-size: 1.15rem; }
+  .bench button { border-color: #71857a; }
+  .bench > .bench-bar button.primary, .bench .segmented button[aria-pressed="true"], .bench .sends button[aria-pressed="true"] { background: #eef4ea; color: var(--ink); }
+  .bench dialog button { border-color: var(--ink); }
+  .bench dialog button.danger { border-color: var(--red); }
+
+  /* The headline starts where the chart's time axis starts. */
+  .story { grid-template-columns: 159px minmax(0, 1fr); column-gap: 0; }
+  .story > * { grid-column: 2; }
+  .story .line-signal { display: grid; gap: 6px; justify-items: start; align-content: start; grid-column: 1; grid-row: 1 / 6; font-size: 0.875rem; font-weight: 560; color: var(--ink); }
+  .loading .story { padding-left: 0; }
+  .line-signal svg { width: 104px; height: 104px; overflow: visible; margin: 14px 0 0 -6px; }
+  .line-signal .post { fill: none; stroke: var(--ink); stroke-width: 5; }
+  .line-signal circle.post { fill: var(--ink); stroke: none; }
+  .line-signal .pivot { fill: var(--ink); }
+  .line-signal .blade { fill: var(--ink); }
+  .line-signal .stripe { stroke: var(--paper); stroke-width: 6; }
+  .line-signal .arm { transform-origin: 22px 26px; transform: rotate(-42deg); transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.6, 1); }
+  .line-signal.paused, .line-signal.probing { color: var(--red); }
+  .line-signal.paused .blade, .line-signal.probing .blade { fill: var(--red); }
+  .line-signal.recovering { color: var(--green); }
+  .line-signal.recovering .blade { fill: var(--green); }
+  .line-signal:is(.paused, .probing) .arm { transform: none; }
+  .line-signal.recovering .arm { transform: rotate(-20deg); }
+}
+
+@media (max-width: 720px) {
+  [data-look="b"] {
+    .story { grid-template-columns: minmax(0, 1fr); }
+    .story > * { grid-column: 1; }
+    .story .line-signal { grid-row: auto; grid-column: 1; display: flex; align-items: center; gap: 10px; }
+    .line-signal svg { width: 46px; height: 46px; margin: 0 0 0 -4px; }
+  }
+}
