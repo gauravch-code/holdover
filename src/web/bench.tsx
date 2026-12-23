@@ -8,6 +8,8 @@ import { Action, Dialog } from "./ui";
 
 const MODES: [TestMode, string][] = [["working", "Working"], ["slow", "Slow"], ["failing", "Failing"], ["refusing", "Refusing"]];
 const BEAT_MS = 800;
+/** 75 events a minute adds up, so this never runs on by itself. */
+const STEADY_FOR_MS = 2 * 60_000;
 const LEAD_IN_MS = 6_000;
 const DOWN_FOR_MS = 16_000;
 
@@ -42,6 +44,14 @@ export function Bench({ store, world, showLive }: { store: Store; world: World; 
     }, BEAT_MS);
     return () => clearInterval(timer);
   }, [steady, demo]);
+  useEffect(() => {
+    if (!steady) return;
+    const timer = setTimeout(() => {
+      setSteady(false);
+      setMessage("Traffic stopped after 2 minutes.");
+    }, STEADY_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [steady]);
   useEffect(() => () => void run.current++, []);
 
   const testLanes = world.lanes.filter((l) => l.app.test);
@@ -140,7 +150,7 @@ export function Bench({ store, world, showLive }: { store: Store; world: World; 
                 <button key={s.id} onClick={() => { store.stayBusy(10_000); void send(s).then((seq) => setMessage(seq ? `${s.name} event ${seq} accepted.` : "That event wasn’t accepted. The workspace may be full.")); }}>One from {s.name}</button>
               ))}
               <Action onRun={sendHundred}>100 at once</Action>
-              <button aria-pressed={steady} onClick={() => setSteady(!steady)}>{steady ? "Stop steady traffic" : "Steady traffic"}</button>
+              <button aria-pressed={steady} onClick={() => setSteady(!steady)}>{steady ? "Stop traffic" : "2 minutes of traffic"}</button>
             </div>
           </fieldset>
           <button class="reset" onClick={() => setResetting(true)}>Reset demo…</button>

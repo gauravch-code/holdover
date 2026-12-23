@@ -20,6 +20,10 @@ export interface World {
 const BUSY_MS = 1_000;
 const IDLE_MS = 5_000;
 const HIDDEN_MS = 20_000;
+/** A tab nobody has touched for a while. Free hosting has a daily allowance, and forgotten tabs would eat it. */
+const FORGOTTEN_AFTER = 5 * 60_000;
+const FORGOTTEN_MS = 60_000;
+const SIGNS_OF_LIFE = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 /**
  * Keeps a copy of the workspace in the browser. Each poll asks only for what
@@ -35,10 +39,12 @@ export class Store {
   private listeners = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private busyUntil = 0;
+  private touchedAt = Date.now();
   private polling: Promise<void> | null = null;
 
   constructor(readonly token: string) {
     document.addEventListener("visibilitychange", this.wake);
+    for (const sign of SIGNS_OF_LIFE) document.addEventListener(sign, this.touched, { passive: true });
     void this.poll();
   }
 
@@ -67,11 +73,21 @@ export class Store {
   dispose() {
     clearTimeout(this.timer);
     document.removeEventListener("visibilitychange", this.wake);
+    for (const sign of SIGNS_OF_LIFE) document.removeEventListener(sign, this.touched);
   }
 
   private wake = () => {
-    if (!document.hidden) void this.poll();
+    if (document.hidden) return;
+    this.touchedAt = Date.now();
+    void this.poll();
   };
+
+  private touched = () => {
+    if (this.forgotten()) this.wake();
+    this.touchedAt = Date.now();
+  };
+
+  private forgotten = () => Date.now() - this.touchedAt > FORGOTTEN_AFTER;
 
   private async poll(): Promise<void> {
     if (this.polling) return this.polling;
@@ -84,6 +100,7 @@ export class Store {
   }
 
   private interval() {
+    if (this.forgotten()) return FORGOTTEN_MS;
     if (document.hidden) return HIDDEN_MS;
     const unsettled = this.world?.lanes.some((l) => l.state !== "healthy");
     return unsettled || Date.now() < this.busyUntil ? BUSY_MS : IDLE_MS;

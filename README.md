@@ -58,7 +58,9 @@ They're in `wrangler.jsonc`. None of them are secret.
 
 ## Limits
 
-5,000 events, 6 apps and 6 services per workspace; 512 KB per event. A workspace is deleted after 7 days without a visit or an event. The free plan allows 100,000 requests a day in total.
+5,000 events, 6 apps and 6 services per workspace; 512 KB per event. A workspace is deleted after 7 days without a visit or an event.
+
+It is meant to run on Cloudflare's free plan, which has daily allowances and stops with an error rather than charging. The one we would reach first is 100,000 database rows written a day. Measured: opening a new workspace writes about 920 rows, and 100 events sent to both apps about 2,200, so there is room for roughly 4,000 events a day across everyone. To stay inside that, test traffic stops itself after 2 minutes, and a tab nobody has touched for 5 minutes checks for changes once a minute instead of every 5 seconds.
 
 ## Assumptions
 
