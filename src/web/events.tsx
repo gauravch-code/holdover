@@ -85,7 +85,7 @@ export function Events({ store, world, go }: { store: Store; world: World; go: G
                   <li key="samples" class="samples">From here down is the sample night. It’s made up, so there’s something to look at.</li>
                 )}
                 <li key={e.seq} class={chosen.has(e.seq) ? "chosen" : ""}>
-                  <input type="checkbox" aria-label={`Choose ${e.title}`} checked={chosen.has(e.seq)} onChange={() => toggle(e.seq)} />
+                  <label class="pick"><input type="checkbox" aria-label={`Choose ${e.title}`} checked={chosen.has(e.seq)} onChange={() => toggle(e.seq)} /></label>
                   <a href={eventPath(e.seq)} onClick={(ev) => { if (!ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); go(eventPath(e.seq)); } }}>
                     <time>{timeWithSeconds(e.receivedAt)}</time>
                     <span class="from">{sourceNames.get(e.sourceId)}</span>

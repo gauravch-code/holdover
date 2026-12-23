@@ -162,7 +162,7 @@ describe("the workspace", () => {
   it("can't be opened with a wrong secret or read from an address", async () => {
     const w = await Workspace.create();
     const guess = new Workspace(w.token.slice(0, 10) + "a".repeat(24));
-    await expect(guess.look()).rejects.toThrow("doesn't exist");
+    await expect(guess.look()).rejects.toThrow("doesn’t exist");
   });
 
   it("starts over on reset and keeps working", async () => {

@@ -24,7 +24,7 @@ export function urlProblem(raw: string, allowedHosts: string): string | null {
   try {
     url = new URL(raw);
   } catch {
-    return "That isn't a full web address. It should start with https://";
+    return "That isn’t a full web address. It should start with https://";
   }
   if (url.protocol !== "https:") return "The address must start with https://";
   if (url.username || url.password) return "Remove the username and password from the address.";

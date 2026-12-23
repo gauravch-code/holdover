@@ -35,12 +35,12 @@ async function input(c: Ctx): Promise<Record<string, any>> {
 const offset = (v: unknown) => (typeof v === "number" && Math.abs(v) <= 900 ? v : 0);
 
 app.onError((error, c) => {
-  if (error.message.includes("no_workspace")) return bad(c, "This workspace doesn't exist, or it expired after 7 days without a visit.", 404);
+  if (error.message.includes("no_workspace")) return bad(c, "This workspace doesn’t exist, or it expired after 7 days without a visit.", 404);
   const problem = /problem:(.*)/.exec(error.message)?.[1];
   if (problem) return bad(c, problem);
-  if (error instanceof SyntaxError) return bad(c, "The request wasn't valid JSON.");
+  if (error instanceof SyntaxError) return bad(c, "The request wasn’t valid JSON.");
   console.error(error);
-  return c.json({ error: "Something went wrong on our side. Your events are safe. Try again." }, 500);
+  return c.json({ error: "Holdover hit a fault and couldn’t finish that. Events already on record are safe. Try again." }, 500);
 });
 
 // ---- Where Stripe, Shopify and GitHub send events ---------------------------
@@ -77,7 +77,7 @@ app.post("/api/w/:token/changes", async (c) => {
 app.get("/api/w/:token/events/:seq", async (c) => {
   const { ledger, secret } = workspace(c);
   const event = await ledger.event(secret, Number(c.req.param("seq")) || 0);
-  return event ? c.json(event) : bad(c, "There's no event with that number.", 404);
+  return event ? c.json(event) : bad(c, "There’s no event with that number.", 404);
 });
 
 app.post("/api/w/:token/replay/preview", async (c) => {

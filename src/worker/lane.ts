@@ -340,7 +340,7 @@ export class Lane extends DurableObject<Env> {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       return timedOut
         ? { outcome: "timed_out", status: null, note: `No answer within ${this.timeoutMs / 1000} seconds.` }
-        : { outcome: "failed", status: null, note: "Couldn't connect." };
+        : { outcome: "failed", status: null, note: "Couldn’t connect." };
     }
   }
 
@@ -406,7 +406,7 @@ export class Lane extends DurableObject<Env> {
       this.sql.exec("UPDATE outages SET answered_at = NULL WHERE id = ?", open.id);
     } else {
       const cause = attempt.outcome === "timed_out" ? "stopped answering in time"
-        : attempt.status ? `answered with error ${attempt.status}` : "couldn't be reached";
+        : attempt.status ? `answered with error ${attempt.status}` : "couldn’t be reached";
       this.sql.exec("INSERT INTO outages (started_at, cause) VALUES (?, ?)", this.breaker.firstFailureAt, cause);
     }
     this.sql.exec(
@@ -437,7 +437,7 @@ export class Lane extends DurableObject<Env> {
         const at = row.lease_until - this.leaseMs;
         const attempt: Attempt = {
           n: row.attempts, at, ms: 0, outcome: "interrupted", trigger: row.attempts === 1 ? "first" : "retry", status: null,
-          note: "Holdover restarted before the app's answer was recorded. It may have arrived, so it was sent again with the same ID.",
+          note: "Holdover restarted before the app’s answer was recorded. It may have arrived, so it was sent again with the same ID.",
         };
         this.insertAttempt(row.seq, attempt);
         this.update(row.seq, attempt, { state: "waiting", strikes: row.strikes });
@@ -455,14 +455,14 @@ export class Lane extends DurableObject<Env> {
     if (already) return;
     const minutes = Math.max(1, Math.round((now - outage.startedAt) / 60_000));
     this.addAlert("outage",
-      `${this.config!.name} has been down for ${minutes} min. It ${outage.cause}. Holdover is keeping its events and will deliver them when it's back.`,
+      `${this.config!.name} has been down for ${minutes} min. It ${outage.cause}. Holdover is keeping its events and will deliver them when it’s back.`,
       now, null, outage.id);
   }
 
   /** One message for a burst of failures, not one per event. */
   private raiseSetAsideAlert(now: number) {
     const count = this.count("needs_you");
-    const text = `${count} ${count === 1 ? "event needs" : "events need"} you at ${this.config!.name}. Retrying won't fix ${count === 1 ? "it" : "them"}.`;
+    const text = `${count} ${count === 1 ? "event needs" : "events need"} you at ${this.config!.name}. Retrying won’t fix ${count === 1 ? "it" : "them"}.`;
     const open = this.sql.exec<{ id: number }>(
       "SELECT id FROM alerts WHERE kind = 'set_aside' AND resolved_at IS NULL AND opened_at > ?", now - HOUR).toArray()[0];
     if (open) this.sql.exec("UPDATE alerts SET text = ? WHERE id = ?", text, open.id);

@@ -95,9 +95,9 @@ export function laneHistory(app: App, events: (PastEvent & { seq: number; eventI
     history.outages.push({ id: 1, startedAt: held[0]?.at ?? outageAt, answeredAt, caughtUpAt: refillAt, cause: "answered with error 503" });
     history.alerts.push(
       { id: 1, kind: "outage", openedAt: outageAt + 5 * MINUTE, resolvedAt: answeredAt, sent: "no_address",
-        text: `${app.name} has been down for 5 min. It answered with error 503. Holdover is keeping its events and will deliver them when it's back.` },
+        text: `${app.name} has been down for 5 min. It answered with error 503. Holdover is keeping its events and will deliver them when it’s back.` },
       { id: 2, kind: "set_aside", openedAt: answeredAt + 10_000, resolvedAt: null, sent: "no_address",
-        text: `${REFUSED} events need you at ${app.name}. Retrying won't fix them.` },
+        text: `${REFUSED} events need you at ${app.name}. Retrying won’t fix them.` },
     );
   }
   return history;
