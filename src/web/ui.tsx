@@ -79,7 +79,7 @@ export function Action({ onRun, children, class: className, disabled }: {
     try {
       await onRun();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setError(e instanceof Error ? e.message : "That didn’t work. Try again.");
     }
     setBusy(false);
   };
@@ -92,10 +92,14 @@ export function Action({ onRun, children, class: className, disabled }: {
 }
 
 export function Copy({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const say = (words: string) => {
+    setSaid(words);
+    setTimeout(() => setSaid(null), 2_000);
+  };
   return (
-    <button class="quiet" onClick={() => void navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+    <button class="quiet" onClick={() => void navigator.clipboard.writeText(text).then(() => say("Copied"), () => say("Your browser blocked copying"))}>
+      <span aria-live="polite">{said ?? label}</span>
     </button>
   );
 }

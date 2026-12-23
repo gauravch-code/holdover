@@ -19,6 +19,12 @@ export interface Story {
 export const stuckDeliveries = (world: World) =>
   world.lanes.flatMap((lane) => [...lane.deliveries.values()].filter((d) => d.state === "needs_you").map((delivery) => ({ lane, delivery })));
 
+/** Anything still waiting after this long is worth a mention. */
+const BEHIND_MS = 6_000;
+
+const oldestWait = (lane: Lane, world: World, now: number) =>
+  Math.max(0, ...[...lane.deliveries.values()].filter(isQueued).map((d) => now - (world.events.get(d.seq)?.receivedAt ?? now)));
+
 const isQueued = (d: Delivery) => d.state === "waiting" || d.state === "sending";
 
 export function outageCounts(lane: Lane, outage: Outage) {
@@ -30,6 +36,12 @@ export function outageCounts(lane: Lane, outage: Outage) {
     stuck: held.filter((d) => d.state === "needs_you").length,
     seqs: held.map((d) => d.seq),
   };
+}
+
+/** True if everything held by this outage came with the workspace. */
+export function isSampleOutage(world: World, { lane, outage }: NonNullable<Story["outage"]>): boolean {
+  const { seqs } = outageCounts(lane, outage);
+  return seqs.length > 0 && seqs.every((s) => s <= world.samples);
 }
 
 /** Newest first. */
@@ -91,6 +103,25 @@ export function tellStory(world: World, now: number): Story {
     };
   }
 
+  if (world.events.size === 0) {
+    return { ...base, tone: "calm", headline: "Waiting for your first event.", detail: "Give one of these addresses to a service, or send a sample and watch it arrive." };
+  }
+  if (world.lanes.length === 0) {
+    return {
+      ...base, tone: "calm", headline: "No app is connected.",
+      detail: `We’re keeping ${world.events.size ? `all ${plural(world.events.size, "event")}` : "whatever arrives"}. Add an app on the Lines page and you can send it everything from before.`,
+    };
+  }
+
+  const behind = world.lanes.find((l) => oldestWait(l, world, now) > BEHIND_MS);
+  if (behind) {
+    const queue = [...behind.deliveries.values()].filter(isQueued).length;
+    return {
+      ...base, tone: "calm", headline: `${behind.app.name} is running behind.`,
+      detail: `${plural(queue, "event")} ${queue === 1 ? "is" : "are"} waiting, oldest first. It’s answering, but slowly or not every time.${others(behind)}`,
+    };
+  }
+
   if (outage && now - outage.outage.startedAt < 86_400_000) {
     const { held } = outageCounts(outage.lane, outage.outage);
     return {
@@ -100,9 +131,6 @@ export function tellStory(world: World, now: number): Story {
     };
   }
 
-  if (world.events.size === 0) {
-    return { ...base, tone: "calm", headline: "Waiting for your first event.", detail: "Point a service at its address on the Lines page, or send a sample from the test bench below." };
-  }
   return { ...base, tone: "calm", headline: "Nothing is missing.", detail: `All ${plural(world.events.size, "event")} reached the apps they were meant for.` };
 }
 

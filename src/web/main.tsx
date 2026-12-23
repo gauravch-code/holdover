@@ -93,8 +93,21 @@ function Workspace({ token, restart }: { token: string; restart: () => Promise<v
   );
 }
 
+/** The recorder with nothing drawn yet, so the page doesn't jump when it is. */
 function Loading({ text }: { text: string }) {
-  return <div class="center" role="status"><p class="wordmark">Holdover</p><div class="warming" /><p>{text}</p></div>;
+  return (
+    <>
+      <header class="top"><span class="wordmark">Holdover</span></header>
+      <main class="loading">
+        <section class="story" role="status"><h1>{text}…</h1></section>
+        <div class="chart" aria-hidden="true">
+          {[26, 26, 26, 92, 92].map((height, i) => (
+            <div key={i} class={`row ${height > 26 ? "app" : "source"}`}><div class="label" /><div class="strip" style={{ height: `${height}px` }}><i class="pen-line" /></div></div>
+          ))}
+        </div>
+      </main>
+    </>
+  );
 }
 
 function Notice({ title, text, action, run }: { title: string; text: string; action?: string; run?: () => Promise<void> }) {

@@ -71,19 +71,25 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
 .top { display: flex; align-items: baseline; gap: 12px 36px; padding: 18px var(--gutter) 12px; border-bottom: 1px solid var(--rule); }
 .wordmark { font: 640 1.3rem/1 var(--display); letter-spacing: -0.01em; text-decoration: none; }
 .top nav { display: flex; gap: 22px; }
+.top:not(:has(nav)) { min-height: 73px; padding-top: 25px; }
 .top nav a { text-decoration: none; padding: 8px 0; color: var(--ink-soft); border-bottom: 2px solid transparent; }
 .top nav a:hover { color: var(--ink); }
 .top nav a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
 main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clamp(16px, 4vw, 56px) 40px; }
 .offline { background: var(--red); color: #fff; padding: 8px clamp(16px, 4vw, 56px); }
 .center { min-height: 80vh; display: grid; align-content: center; justify-items: start; gap: 16px; max-width: 520px; margin: auto; padding: 24px; }
-.warming { width: 260px; height: 34px; border-bottom: 1.5px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px 13px) bottom / 100% 60% no-repeat; animation: warm 1.4s steps(20) infinite; }
-@keyframes warm { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+/* Each row's pen draws its line while the record loads. */
+.loading .row .label { min-height: 26px; }
+.loading .chart { margin-top: 52px; padding-top: 32px; padding-bottom: 28px; }
+.pen-line { position: absolute; left: 0; right: 0; bottom: 1px; height: 1px; background: var(--ink); transform-origin: left; animation: draw 2.4s cubic-bezier(0.3, 0, 0.5, 1) infinite; }
+.row.app .pen-line { bottom: 23px; }
+@keyframes draw { from { transform: scaleX(0); } 80%, to { transform: scaleX(1); } }
 
 /* ---- The headline ---- */
 /* Holds its height, so the recorder doesn't jump when the story changes. */
-.story { display: grid; align-content: start; gap: 14px; min-height: 196px; margin-bottom: clamp(20px, 3vw, 32px); }
+.story { display: grid; align-content: start; gap: 14px; min-height: 216px; margin-bottom: clamp(20px, 3vw, 32px); }
 .story p { max-width: 64ch; font-size: 1.0625rem; color: var(--ink-soft); }
+.story p.fine { font-size: 0.9375rem; max-width: none; }
 .story.down h1 { color: var(--red); }
 .story.recovering h1 { color: var(--green); }
 .story-actions:empty { display: none; }
@@ -135,7 +141,7 @@ main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clam
 .outage-note text { fill: var(--red); font: 560 12px var(--body); }
 .zoom { position: absolute; min-height: 22px; padding: 0 5px; font-size: 0.75rem; border-color: var(--red); color: var(--red); background: var(--sheet); white-space: nowrap; }
 .readout {
-  position: absolute; top: 2px; transform: translateX(-50%); display: grid; gap: 0; min-height: 0; padding: 5px 9px; text-align: left; white-space: nowrap;
+  position: absolute; top: 2px; display: grid; gap: 0; min-height: 0; padding: 5px 9px; text-align: left; white-space: nowrap;
   background: var(--ink); color: var(--sheet); font-size: 0.78rem; font-weight: 400; line-height: 1.35; pointer-events: none;
 }
 .row.source .readout { grid-auto-flow: column; gap: 8px; top: 0; padding: 2px 8px; }
@@ -145,6 +151,13 @@ main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clam
 .axis .pen { right: 0; transform: none; padding: 0 6px; background: var(--sheet); color: var(--ink); font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 12px 0 0; font-size: 0.875rem; color: var(--ink-soft); }
 .legend li { display: flex; align-items: center; gap: 6px; }
+
+.strip:focus-visible { outline-offset: -2px; }
+.pointer { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; }
+.addresses { margin-bottom: 36px; border-top: 1px solid var(--rule); }
+.addresses li { display: grid; grid-template-columns: 158px minmax(0, 1fr) auto; gap: 4px 0; align-items: center; min-height: 52px; border-bottom: 1px solid var(--grid-strong); }
+.addresses b { font-weight: 640; }
+.addresses code { overflow-wrap: anywhere; color: var(--ink-soft); }
 
 /* ---- What needs her ---- */
 .needs { margin-top: 44px; }
@@ -162,6 +175,7 @@ main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clam
 .tools input { width: 270px; }
 .choose { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; background: var(--paper); border-bottom: 1px solid var(--ink); }
 .choose label { display: flex; align-items: center; gap: 12px; padding: 0 2px; min-height: 40px; cursor: pointer; }
+.log .samples { padding: 14px 2px 8px; color: var(--ink-soft); border-bottom-color: var(--ink); }
 .empty { padding: 56px 0; font: 480 1.35rem/1.4 var(--display); max-width: 30ch; }
 .log .day { font: 560 1rem var(--display); padding: 22px 0 6px; border: 0; }
 .log li { display: flex; align-items: center; gap: 12px; padding-left: 2px; border-bottom: 1px solid var(--grid-strong); }
@@ -200,6 +214,9 @@ main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clam
 .payload header { display: flex; justify-content: space-between; align-items: center; }
 .payload > pre { background: var(--sheet); border: 1px solid var(--grid-strong); padding: 14px 16px; overflow-x: auto; line-height: 1.55; }
 .payload > button { margin-top: 10px; }
+.payload h2 small { margin-left: 8px; color: var(--ink-soft); font: 400 0.875rem var(--body); }
+.as { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 12px; }
+.payload > pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .payload details { margin-top: 18px; }
 .payload summary { cursor: pointer; padding: 8px 0; }
 .payload dl { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 5px 20px; font: 0.8125rem/1.5 var(--mono); }
@@ -215,7 +232,8 @@ main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clam
 .board .action { display: flex; justify-content: center; }
 .board th { font-weight: 560; text-align: left; white-space: nowrap; }
 .board thead th { padding: 0 0 12px; text-align: center; }
-.board thead th span { display: block; max-width: 128px; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+.board thead th { vertical-align: bottom; }
+.board thead th span { display: block; max-width: 190px; margin: 0 auto; padding: 0 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .board tbody th { width: 1%; padding-right: 22px; }
 .board td { padding: 0; }
 .board tbody td {
@@ -233,6 +251,7 @@ main { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 4.5vw, 52px) clam
 .cards li { display: grid; gap: 9px; justify-items: start; align-content: start; background: var(--sheet); border: 1px solid var(--grid-strong); padding: 16px; }
 .cards code { overflow-wrap: anywhere; color: var(--ink-soft); }
 .cards button.quiet { margin-left: -8px; }
+.cards .unused { color: var(--red); font-size: 0.9375rem; }
 .cards select { margin-left: 8px; }
 .alerts > p { max-width: 64ch; color: var(--ink-soft); margin-top: 6px; }
 .inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 16px 0; }
@@ -300,6 +319,9 @@ dialog h2 { font-size: 1.55rem; font-weight: 500; line-height: 1.2; }
   .recorder .segmented { width: 100%; }
   .recorder .segmented button { flex: 1; padding: 0 8px; }
   .needs li a { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .addresses li { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; }
+  .addresses code { grid-column: 1; }
+  .addresses button { grid-column: 2; grid-row: 1 / 3; }
   .tools input { width: 100%; }
   .log li { align-items: start; }
   .log li input { margin-top: 13px; }

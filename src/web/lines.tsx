@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import type { SourceKind } from "../shared/types";
 import { dayName, plural, time } from "./format";
 import { ReplayDialog } from "./replay";
+import { addressOf } from "./send";
 import { type Lane, type Store, type World, useStore } from "./store";
 import { Action, Copy, Dialog, LaneStatus, Signal } from "./ui";
 
@@ -52,14 +53,16 @@ export function Lines({ store, world }: { store: Store; world: World }) {
         <p>Paste each address into that service’s webhook settings.</p>
         <ul class="cards">
           {world.sources.map((s) => {
-            const address = `${location.origin}/in/${store.token.slice(0, 10)}/${s.key}`;
-            return <li key={s.id}><h3>{s.name}</h3><code>{address}</code><Copy text={address} label="Copy address" /></li>;
+            const address = location.origin + addressOf(store, s);
+            return <li key={s.id}><h3>{s.name}</h3><code>{address}</code><Copy text={address} label="Copy address" />
+              {!world.lanes.some((l) => l.app.sourceIds.includes(s.id)) && <p class="unused">Not connected to an app. Its events are kept, but not sent anywhere.</p>}</li>;
           })}
         </ul>
       </section>
 
       <section>
         <header><h2>Apps</h2><button onClick={() => setAdding("app")}>Add an app</button></header>
+        {world.lanes.length === 0 && <p>None yet. Events are kept until there’s an app to send them to.</p>}
         <ul class="cards">
           {world.lanes.map((lane) => <AppCard key={lane.appId} {...{ lane, store, world }} fill={() => setFilling(lane)} />)}
         </ul>
@@ -78,6 +81,7 @@ const missing = (world: World, lane: Lane) =>
 
 function AppCard({ lane, store, world, fill }: { lane: Lane; store: Store; world: World; fill: () => void }) {
   const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { app } = lane;
   const gaps = missing(world, lane).length;
   const unfinished = [...lane.deliveries.values()].filter((d) => d.state !== "delivered" && d.state !== "closed").length;
@@ -87,10 +91,11 @@ function AppCard({ lane, store, world, fill }: { lane: Lane; store: Store; world
       <LaneStatus lane={lane} now={store.now()} />
       <code>{app.url ?? "Built-in test app"}</code>
       <label>Tell me if it’s down for
-        <select value={app.alertAfterMinutes} onChange={(e) => void store.act(`/apps/${app.id}`, "PATCH", { alertAfterMinutes: Number(e.currentTarget.value) })}>
+        <select value={app.alertAfterMinutes} onChange={(e) => void store.act(`/apps/${app.id}`, "PATCH", { alertAfterMinutes: Number(e.currentTarget.value) }).then(() => setError(null), (e: Error) => setError(e.message))}>
           {[1, 5, 15, 30].map((m) => <option key={m} value={m}>{plural(m, "minute")}</option>)}
         </select>
       </label>
+      {error && <span class="error" role="alert">{error}</span>}
       {gaps > 0 && <button onClick={fill}>Send it {plural(gaps, "earlier event")}…</button>}
       <button class="quiet" onClick={() => setRemoving(true)}>Remove…</button>
       {removing && (

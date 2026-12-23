@@ -70,7 +70,8 @@ export function Strip(props: {
   const { marks, outages = [], range, height } = props;
   const [box, width] = useWidth();
   const moving = useRef<SVGGElement>(null);
-  const [near, setNear] = useState<{ mark: Mark; x: number } | null>(null);
+  const [nearSeq, setNear] = useState<number | null>(null);
+  const near = marks.find((m) => m.event.seq === nearSeq) ?? null;
 
   const isApp = props.outages !== undefined;
   const foot = isApp ? 24 : 2; // room under the line for the outage record
@@ -130,18 +131,37 @@ export function Strip(props: {
       const d = Math.abs(x(mark.event.receivedAt) - px);
       if (d < distance) [best, distance] = [mark, d];
     }
-    setNear(best && { mark: best, x: Math.min(width - 90, Math.max(90, x(best.event.receivedAt) + slid)) });
+    setNear(best && best.event.seq);
   };
+
+  /** Arrow keys step from event to event. Up and down still scroll the page. */
+  const onKey = (event: KeyboardEvent) => {
+    if (event.target !== event.currentTarget) return;
+    const inView = marks.filter((m) => { const at = shownAt(m); return at >= 0 && at <= width; });
+    const at = inView.findIndex((m) => m === near);
+    const step = {
+      ArrowLeft: at < 0 ? inView.length - 1 : Math.max(0, at - 1),
+      ArrowRight: at < 0 ? 0 : Math.min(inView.length - 1, at + 1),
+      Home: 0, End: inView.length - 1,
+    }[event.key];
+    if (event.key === "Enter" && near) props.onOpen(near.event.seq);
+    else if (event.key === "Escape") setNear(null);
+    else if (step !== undefined) setNear(inView[step]?.event.seq ?? null);
+    else return;
+    event.preventDefault();
+  };
+  const shownAt = (m: Mark) => x(m.event.receivedAt) + (range.live ? (range.to - props.now()) * scale : 0);
 
   const end = (o: Outage) => o.answeredAt ?? props.now();
   return (
-    <div class="strip" ref={box} style={{ height: `${height}px` }}>
+    <div class="strip" ref={box} style={{ height: `${height}px` }} role="application" tabIndex={0}
+      aria-label={`${props.label}. Left and right arrows step through events, Enter opens one.`} onKeyDown={onKey} onBlur={(e) => e.target === e.currentTarget && setNear(null)}>
       {width > 0 && (
         <svg
-          width={width} height={height} role="img" aria-label={props.label}
+          width={width} height={height} aria-hidden="true"
           class={near ? "is-pointing" : ""}
           onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setNear(null)}
-          onClick={(e) => (e as unknown as PointerEvent).pointerType !== "touch" && near && props.onOpen(near.mark.event.seq)}
+          onClick={(e) => (e as unknown as PointerEvent).pointerType !== "touch" && near && props.onOpen(near.event.seq)}
         >
           <g ref={moving}>
             <path class="baseline" d={`M${-width} ${line}H${width * 3}`} />
@@ -150,6 +170,7 @@ export function Strip(props: {
             ))}
             {(Object.keys(drawn.paths) as Look[]).map((look) => drawn.paths[look] && <path key={look} class={`mark ${look}`} d={drawn.paths[look]} />)}
             {drawn.crosses && <path class="cross" d={drawn.crosses} />}
+            {near && <path class="pointer" d={`M${x(near.event.receivedAt)} 0V${line}`} />}
             {justRecovered.map((m) => (
               <line key={m.event.seq} class="mark recovered arriving" x1={x(m.event.receivedAt)} x2={x(m.event.receivedAt)}
                 y1={line} y2={line - heightOf(m, "recovered", line - 6)} style={{ transformOrigin: `0 ${line}px` }} />
@@ -163,7 +184,7 @@ export function Strip(props: {
           {duration(end(o) - o.startedAt).replace(/ minutes?/, " min").replace(/ seconds?/, " s")} down
         </button>
       ))}
-      {near && <Readout mark={near.mark} left={near.x} onOpen={props.onOpen} />}
+      <div role="status">{near && <Readout mark={near} at={shownAt(near)} width={width} onOpen={props.onOpen} />}</div>
     </div>
   );
 }
@@ -180,7 +201,9 @@ function OutageNote({ from, to, caughtUp, y, outage }: { from: number; to: numbe
   );
 }
 
-function Readout({ mark, left, onOpen }: { mark: Mark; left: number; onOpen: (seq: number) => void }) {
+/** Sits beside its mark, never on it: to the right while there's room. */
+function Readout({ mark, at, width, onOpen }: { mark: Mark; at: number; width: number; onOpen: (seq: number) => void }) {
+  const place = at < width / 2 ? { left: `${Math.max(0, at) + 9}px` } : { right: `${Math.max(0, width - at) + 9}px` };
   const { event, delivery: d } = mark;
   const status: Record<Look, ComponentChildren> = {
     arrival: "Received",
@@ -191,7 +214,7 @@ function Readout({ mark, left, onOpen }: { mark: Mark; left: number; onOpen: (se
     closed: "Closed by you",
   };
   return (
-    <button class="readout" style={{ left: `${left}px` }} tabIndex={-1} onClick={() => onOpen(event.seq)}>
+    <button class="readout" style={place} tabIndex={-1} onClick={() => onOpen(event.seq)}>
       <b>{event.title}</b>
       <span>{timeWithSeconds(event.receivedAt)}</span>
       <span>{status[lookOf(d)]}</span>

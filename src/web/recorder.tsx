@@ -4,9 +4,10 @@ import { dayName, money, time, timeWithSeconds } from "./format";
 import { ReplayDialog } from "./replay";
 import { type Go, eventPath } from "./routes";
 import { type Lane, type Store, type World, useStore } from "./store";
-import { impact, latestOutage, outageCounts, tellStory } from "./story";
+import { addressOf, sendSample } from "./send";
+import { impact, isSampleOutage, latestOutage, outageCounts, tellStory } from "./story";
 import { Axis, type Mark, type Range, Strip } from "./strip";
-import { Action, LaneStatus } from "./ui";
+import { Action, Copy, LaneStatus } from "./ui";
 
 type View = "outage" | "live" | "hour" | "day";
 const MINUTE = 60_000;
@@ -49,6 +50,11 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
   const slack = range.live ? LIVE_SPAN : 0;
   const visible = [...world.events.values()].filter((e) => e.receivedAt >= range.from && e.receivedAt <= range.to + slack);
   const open = (seq: number) => go(eventPath(seq));
+  const aboutSamples = story.tone !== "down" && story.outage !== null && isSampleOutage(world, story.outage);
+  const shownLane = world.lanes.find((l) => l.outages.some((o) => o.startedAt === shown?.startedAt));
+  const isSampleView = view === "outage" && shown && shownLane && isSampleOutage(world, { lane: shownLane, outage: shown });
+  const clock = range.to - range.from < 5 * MINUTE ? timeWithSeconds : time;
+  const isEmpty = world.events.size === 0;
   const pick = (next: View) => {
     setFocus(null);
     setView(next);
@@ -59,7 +65,14 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
       <section class={`story ${story.tone}`} aria-live="polite">
         <h1>{story.headline}</h1>
         <p>{story.detail}</p>
+        {aboutSamples && <p class="fine">That night is made up. To watch an outage happen, press Simulate outage below.</p>}
         <div class="story-actions">
+          {isEmpty && (
+            <Action class="primary" onRun={async () => {
+              store.stayBusy(10_000);
+              if (await sendSample(store, world.sources[0]!) === null) throw new Error("That event wasn’t accepted. Try again in a minute.");
+            }}>Send a sample event</Action>
+          )}
           {story.tone === "needs_you" && (
             <button class="primary" onClick={() => setReplaying([...new Set(story.stuck.map((s) => s.delivery.seq))])}>Preview the replay</button>
           )}
@@ -69,9 +82,18 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
         </div>
       </section>
 
+      {isEmpty && (
+        <ul class="addresses" aria-label="Service addresses">
+          {world.sources.map((s) => {
+            const address = location.origin + addressOf(store, s);
+            return <li key={s.id}><b>{s.name}</b><code>{address}</code><Copy text={address} label="Copy" /></li>;
+          })}
+        </ul>
+      )}
+
       <section class="recorder" aria-label="Recorder">
         <header>
-          <h2>{range.live ? "Live" : view === "outage" ? `${dayName(range.from, now)}, ${time(range.from)} to ${time(range.to)}` : view === "hour" ? "The last hour" : "The last 24 hours"}</h2>
+          <h2>{range.live ? "Live" : view === "outage" ? `${isSampleView ? "Sample night" : dayName(range.from, now)}, ${clock(range.from)} to ${clock(range.to)}` : `${view === "hour" ? "The last hour" : "The last 24 hours"}${visible.some((e) => e.seq <= world.samples) ? ", sample night included" : ""}`}</h2>
           <div class="segmented" role="group" aria-label="Time shown">
             {shown && <button aria-pressed={view === "outage"} onClick={() => pick("outage")}>Outage</button>}
             <button aria-pressed={view === "live" || (view === "outage" && !shown)} onClick={() => pick("live")}>Live</button>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { sample } from "../shared/samples";
 import type { Source, TestMode } from "../shared/types";
 import { request } from "./api";
 import { plural } from "./format";
+import { sendSample } from "./send";
 import type { Store, World } from "./store";
 import { Action, Dialog } from "./ui";
 
@@ -27,11 +27,7 @@ export function Bench({ store, world, showLive }: { store: Store; world: World; 
   const latest = useRef(world);
   latest.current = world;
 
-  const send = (source: Source) => {
-    const { headers, body } = sample(source.kind);
-    return fetch(`/in/${store.token.slice(0, 10)}/${source.key}`, { method: "POST", headers, body })
-      .then(async (r) => (r.ok ? ((await r.json()) as { seq: number }).seq : null), () => null);
-  };
+  const send = (source: Source) => sendSample(store, source);
   const anySource = () => {
     const { sources } = latest.current;
     const roll = Math.random();
@@ -106,6 +102,15 @@ export function Bench({ store, world, showLive }: { store: Store; world: World; 
     setMessage(`Sent 100 in ${seconds} s. ${accepted.length} accepted, ${found} found on record.`);
   };
 
+  const reset = async (empty: boolean) => {
+    run.current++;
+    setDemo(null);
+    setSteady(false);
+    await store.act("/reset", "POST", { utcOffset: new Date().getTimezoneOffset(), empty });
+    setMessage(null);
+    setResetting(false);
+  };
+
   return (
     <aside class={`bench ${open ? "open" : ""}`} aria-label="Test bench">
       <div class="bench-bar">
@@ -143,16 +148,10 @@ export function Bench({ store, world, showLive }: { store: Store; world: World; 
       )}
       {resetting && (
         <Dialog title="Start the demo over?" onClose={() => setResetting(false)}>
-          <p>This deletes {plural(world.events.size, "event")} and any services or apps you added, then loads a fresh sample night. The link stays the same, but service addresses change.</p>
+          <p>This deletes {plural(world.events.size, "event")} and any services or apps you added. The link stays the same, but service addresses change.</p>
           <div class="dialog-actions">
-            <Action class="danger" onRun={async () => {
-              run.current++;
-              setDemo(null);
-              setSteady(false);
-              await store.act("/reset", "POST", { utcOffset: new Date().getTimezoneOffset() });
-              setMessage("Fresh start.");
-              setResetting(false);
-            }}>Reset demo</Action>
+            <Action class="danger" onRun={() => reset(false)}>Reload the sample night</Action>
+            <Action class="danger" onRun={() => reset(true)}>Start with nothing</Action>
             <form method="dialog"><button autofocus>Keep it</button></form>
           </div>
         </Dialog>

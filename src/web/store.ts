@@ -9,6 +9,8 @@ export interface Lane extends Omit<LaneView, "deliveries"> {
 
 export interface World {
   epoch: string;
+  /** Events up to this number came with the workspace and are made up. */
+  samples: number;
   sources: Source[];
   events: Map<number, EventSummary>;
   lanes: Lane[];
@@ -112,7 +114,7 @@ export class Store {
       for (const d of changed) deliveries.set(d.seq, d);
       return { ...view, app, deliveries };
     });
-    this.world = { epoch: c.epoch, sources: c.sources, events, lanes, alertUrl: c.alertUrl };
+    this.world = { epoch: c.epoch, samples: c.samples, sources: c.sources, events, lanes, alertUrl: c.alertUrl };
   }
 }
 

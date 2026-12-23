@@ -81,6 +81,9 @@ export function Events({ store, world, go }: { store: Store; world: World; go: G
             {shown.map((e, i) => (
               <>
                 {(i === 0 || dayKey(shown[i - 1]!.receivedAt) !== dayKey(e.receivedAt)) && <li key={`d${e.seq}`} class="day">{dayName(e.receivedAt, now)}</li>}
+                {e.seq <= world.samples && (i === 0 || shown[i - 1]!.seq > world.samples) && (
+                  <li key="samples" class="samples">From here down is the sample night. It’s made up, so there’s something to look at.</li>
+                )}
                 <li key={e.seq} class={chosen.has(e.seq) ? "chosen" : ""}>
                   <input type="checkbox" aria-label={`Choose ${e.title}`} checked={chosen.has(e.seq)} onChange={() => toggle(e.seq)} />
                   <a href={eventPath(e.seq)} onClick={(ev) => { if (!ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); go(eventPath(e.seq)); } }}>
