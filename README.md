@@ -67,5 +67,5 @@ It is meant to run on Cloudflare's free plan, which has daily allowances and sto
 ## Assumptions
 
 - Any `2xx` means the app has the event. `408`, `429`, `5xx`, a timeout or no connection means "try later". Anything else means the app refused it, and trying again unchanged won't help.
-- Order isn’t promised. Events refill oldest first after an outage, but in normal running several go out at once.
+- Order isn’t promised. After an outage one event goes first, to test the app, and the rest follow oldest first. In normal running several go out at once.
 - All customers, orders and amounts are made up.

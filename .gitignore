@@ -6,3 +6,4 @@ dist
 .DS_Store
 worker-configuration.d.ts
 .claude/launch.json
+notes/
