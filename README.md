@@ -52,7 +52,7 @@ They're in `wrangler.jsonc`. None of them are secret.
 
 ## Known problems
 
-- **We don't check the sender's signature.** Anyone who learns a service's address can post events to it. Your app can still check Stripe's or Shopify's own signature, because the body and headers arrive unchanged. Stripe's check rejects anything more than five minutes old by default, so held events will fail it unless you allow more time.
+- **We don't check the sender's signature.** Anyone who learns a service's address can post events to it. We left this out because each service signs in its own way and needs its own secret, and we put storing, delivering and recovering events first. Your app can still check Stripe's or Shopify's own signature, because the body and headers arrive unchanged. Stripe's check rejects anything more than five minutes old by default, so held events will fail it unless you allow more time.
 - If the only event an app gets is one that crashes it, we report the app as down. We can't tell the two apart until something else gets through.
 - We don't read `Retry-After`.
 - Alerts go to a Slack or Discord webhook only.
@@ -62,7 +62,7 @@ They're in `wrangler.jsonc`. None of them are secret.
 
 5,000 events, 6 apps and 6 services per workspace; 512 KB per event. A workspace is deleted after 7 days without a visit or an event.
 
-It is meant to run on Cloudflare's free plan, which has daily allowances and stops with an error rather than charging. The one we would reach first is 100,000 database rows written a day. Measured: opening a new workspace writes about 920 rows, and 100 events sent to both apps about 2,200, so there is room for roughly 4,000 events a day across everyone. To stay inside that, test traffic stops itself after 2 minutes, and a tab nobody has touched for 5 minutes checks for changes once a minute instead of every 5 seconds.
+It is meant to run on Cloudflare's free plan, which has daily allowances and stops with an error rather than charging. The one we would reach first is 100,000 database rows written a day. Measured: opening a new workspace writes about 920 rows, and 100 events sent to both apps about 2,200, so there is room for about 4,500 events a day across everyone, and fewer when many new workspaces are opened. To stay inside that, test traffic stops itself after 2 minutes, and a tab nobody has touched for 5 minutes checks for changes once a minute instead of every 5 seconds.
 
 ## Assumptions
 
