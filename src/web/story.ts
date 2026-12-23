@@ -83,7 +83,7 @@ export function tellStory(world: World, now: number): Story {
     const counts = source && outageCounts(source.lane, source.outage);
     const names = [...new Set(stuck.map((s) => s.lane.app.name))].join(" and ");
     return {
-      ...base, tone: "needs_you",
+      stuck, outage: source ?? outage, tone: "needs_you",
       headline: `${plural(stuck.length, "event")} still ${stuck.length === 1 ? "needs" : "need"} you.`,
       detail: source && counts
         ? `${pastOutage(source, now)} We held ${plural(counts.held, "event")} and delivered ${counts.delivered}. ${names} couldn’t accept the other ${counts.stuck}.`

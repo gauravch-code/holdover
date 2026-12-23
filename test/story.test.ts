@@ -38,6 +38,7 @@ describe("the headline", () => {
       [["delivered", 1], ["needs_you", 1], ["delivered", 2]])), NOW);
     expect(story.headline).toBe("1 event still needs you.");
     expect(story.detail).toBe("Fulfillment was down for 20 minutes, from 02:10 to 02:30. We held 2 events and delivered 1. Fulfillment couldn’t accept the other 1.");
+    expect(story.outage!.outage.id).toBe(1); // the chart shows this one too
   });
 
   it("doesn't blame an outage for events that were simply refused", () => {

@@ -43,7 +43,8 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
   // The live view slides along a fixed origin. Move the origin up now and then.
   if (now - liveBase > LIVE_SPAN / 2) setLiveBase(now);
 
-  const shown = focus ?? latest?.outage ?? null;
+  // The outage the headline is about, unless she picked another on the chart.
+  const shown = focus ?? story.outage?.outage ?? null;
   const range = rangeFor(view === "outage" && !shown ? "live" : view, shown, now, liveBase);
   const slack = range.live ? LIVE_SPAN : 0;
   const visible = [...world.events.values()].filter((e) => e.receivedAt >= range.from && e.receivedAt <= range.to + slack);
@@ -72,7 +73,7 @@ export function Recorder({ store, world, go, liveRequest }: { store: Store; worl
         <header>
           <h2>{range.live ? "Live" : view === "outage" ? `${dayName(range.from, now)}, ${time(range.from)} to ${time(range.to)}` : view === "hour" ? "The last hour" : "The last 24 hours"}</h2>
           <div class="segmented" role="group" aria-label="Time shown">
-            {shown && <button aria-pressed={view === "outage"} onClick={() => pick("outage")}>Last outage</button>}
+            {shown && <button aria-pressed={view === "outage"} onClick={() => pick("outage")}>Outage</button>}
             <button aria-pressed={view === "live" || (view === "outage" && !shown)} onClick={() => pick("live")}>Live</button>
             <button aria-pressed={view === "hour"} onClick={() => pick("hour")}>1 hour</button>
             <button aria-pressed={view === "day"} onClick={() => pick("day")}>24 hours</button>
