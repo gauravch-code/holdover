@@ -4,12 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "vite build && wrangler dev",
+    "watch": "vite build --watch",
     "build": "vite build",
-    "types": "wrangler types",
     "check": "wrangler types && tsc --noEmit",
     "test": "vitest run",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -18,7 +18,6 @@
     "preact": "^11.3.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/vitest-plugin": "^1.13.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
