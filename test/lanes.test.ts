@@ -100,12 +100,15 @@ describe("a bad event", () => {
     const first = await w.post(path, '{"id":"evt_poison"}');
     expect(first.id).toBe(poison);
     const good: number[] = [];
-    for (let i = 0; i < 40 && (await w.lane("Shop")).deliveries.find((d) => d.seq === first.seq)?.state !== "needs_you"; i++) {
+    // Keep good events coming: only an app that answers others can prove one is bad.
+    const giveUpAt = Date.now() + 10_000;
+    while (Date.now() < giveUpAt && (await w.lane("Shop")).deliveries.find((d) => d.seq === first.seq)?.state !== "needs_you") {
       good.push(...(await w.send(2)).map((e) => e.seq));
       await scheduler.wait(40);
     }
     const lane = await until(() => w.lane("Shop"), (l) => good.every((s) => l.deliveries.find((d) => d.seq === s)?.state === "delivered"), "every good event lands");
     expect(lane.deliveries.filter((d) => d.state === "needs_you").map((d) => d.seq)).toEqual([first.seq]);
+    expect(lane.deliveries.find((d) => d.seq === first.seq)!.attempts).toBeLessThan(12); // a few tries, not dozens
     expect(new Set(got).size).toBe(good.length);
     expect(got).toHaveLength(good.length); // nobody was sent anything twice
   });
@@ -171,5 +174,16 @@ describe("the workspace", () => {
     expect(after.epoch).not.toBe(before.epoch);
     const [event] = await w.send(1);
     await until(() => w.lane("Fulfillment"), (l) => l.deliveries.find((d) => d.seq === event!.seq)?.state === "delivered", "new events flow");
+    expect(after.samples).toBe(after.events.length);
+  });
+
+  it("can start with nothing, and calls nothing a sample", async () => {
+    const w = await Workspace.create();
+    await w.api("/reset", "POST", { utcOffset: 0, empty: true });
+    expect(await w.look()).toMatchObject({ events: [], samples: 0 });
+    const [event] = await w.send(1);
+    expect(event!.seq).toBe(1);
+    await until(() => w.lane("Analytics"), (l) => l.deliveries[0]?.state === "delivered", "the first event is delivered");
+    expect((await w.look()).samples).toBe(0);
   });
 });

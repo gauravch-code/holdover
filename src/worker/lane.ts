@@ -362,7 +362,10 @@ export class Lane extends DurableObject<Env> {
       // A failure only counts against the event if the app handled something
       // else since we last tried it. Otherwise the app is what's broken, and
       // no event should be given up on because of an outage.
-      const appWasFine = this.lastAnswerAt > (row.last_at ?? row.received_at);
+      // The clock stands still while a Worker runs, so sends in one batch often
+      // share a millisecond. A tie has to count, or a bad event never uses up
+      // its tries. A real outage can gain at most one strike this way.
+      const appWasFine = this.lastAnswerAt >= (row.last_at ?? row.received_at);
       const strikes = row.strikes + (appWasFine ? 1 : 0);
       if (strikes >= STRIKES_BEFORE_SET_ASIDE) {
         this.update(row.seq, attempt, { state: "needs_you", strikes });
