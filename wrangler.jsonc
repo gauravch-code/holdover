@@ -24,7 +24,9 @@
   "vars": {
     // Where a public demo may send events. "*" allows any public https host.
     "ALLOWED_HOSTS": "webhook.site,*.ngrok.app,*.ngrok-free.app,*.trycloudflare.com",
-    // Tests shrink every wait in the engine with this.
+    // How long an app has to answer before we call it a failure.
+    "TIMEOUT_MS": "10000",
+    // Tests shrink every other wait in the engine with this.
     "TIME_SCALE": "1"
   },
   "observability": { "enabled": true }
