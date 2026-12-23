@@ -1,6 +1,6 @@
 # How I worked with AI
 
-The prompts are pasted as I sent them. "…" means I left some out here. The full versions are in `/ai/sessions`.
+The prompts are as I sent them. Some are shortened here, and those are in full in `/ai/sessions`.
 
 ## The prompt that shaped the product most
 
@@ -23,7 +23,7 @@ When I went through the three options, I decided to use a little bit of all of t
 
 It was a silly bug: the page showed when the order arrived, not when it was refused. All the tests passed, so they didn't catch it. It came out while going through the live page with the AI, when two times for the same order didn't match.
 
-I told it to fix the bug and put the fix live, and it added a test too (commit `aa8cb15`). Now I don't rely on tests alone. I look at the real page too.
+I told it to fix the bug and put the fix live, and it added a test too (commit `54e2bd7`). Now I don't rely on tests alone. I look at the real page too.
 
 ## A prompt that failed, and how I rewrote it
 
@@ -35,7 +35,7 @@ The AI followed it, but the result looked like many other AI-made pages. So I as
 
 > go, do all three and show me both versions. I need you to make this better while following all the points, We wanna try and get all the reward points and lets avoid all the markdown ones as much as tyou can.
 
-It's easier to choose when you can see both versions. I picked the green one (commit `960f4d1`).
+It's easier to choose when you can see both versions. I picked the green one (commit `ec545b1`).
 
 ## A decision I made against the AI's suggestion
 
