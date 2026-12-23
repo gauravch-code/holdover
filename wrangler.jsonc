@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "holdover",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/in/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "LEDGER", "class_name": "Ledger" },
+      { "name": "LANE", "class_name": "Lane" },
+      { "name": "TEST_APP", "class_name": "TestApp" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Ledger", "Lane", "TestApp"] }
+  ],
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
+    { "name": "INGEST_LIMIT", "namespace_id": "4102", "simple": { "limit": 600, "period": 60 } }
+  ],
+  "vars": {
+    // Where a public demo may send events. "*" allows any public https host.
+    "ALLOWED_HOSTS": "webhook.site,*.ngrok.app,*.ngrok-free.app,*.trycloudflare.com",
+    // Tests shrink every wait in the engine with this.
+    "TIME_SCALE": "1"
+  },
+  "observability": { "enabled": true }
+}
