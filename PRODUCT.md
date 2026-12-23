@@ -6,7 +6,7 @@ If Riya's app goes down and an order goes missing, she would have no idea until 
 
 When she wakes up, the first thing she needs to know is whether anything was wrong with her app and whether any orders were missed. Then she needs to know which customers are affected and how many events got through.
 
-In the sample night, Holdover worked out which app was down and whether it had accepted each event. It held 32 events, delivered 29 by itself, and made a note of the 3 that Riya needs to review.
+In the sample night, Holdover worked out which app was down and whether it had accepted each event. It held about 30 events, delivered all but 3 by itself, and made a note of the 3 that Riya needs to review.
 
 ## How people solve it today, and what I do differently
 
