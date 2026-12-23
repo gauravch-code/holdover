@@ -35,3 +35,29 @@ export function money(minor: number, currency: string): string {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+
+export const size = (bytes: number) => (bytes < 1024 ? plural(bytes, "byte") : `${(bytes / 1024).toFixed(bytes < 10_240 ? 1 : 0)} KB`);
+
+/**
+ * Lays JSON out for reading, or returns null if it isn't JSON. It only moves
+ * whitespace: parsing and printing it again would quietly round long numbers.
+ */
+export function layOutJson(text: string): string | null {
+  try {
+    JSON.parse(text);
+  } catch {
+    return null;
+  }
+  let out = "";
+  let depth = 0;
+  const newLine = () => "\n" + "  ".repeat(depth);
+  // A string, a bracket with nothing in it, one piece of punctuation, or a bare value.
+  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"|\{\s*\}|\[\s*\]|[{}[\],:]|[^\s{}[\],:"]+/g)) {
+    if (token === "{" || token === "[") out += (depth++, token + newLine());
+    else if (token === "}" || token === "]") out += (depth--, newLine() + token);
+    else if (token === ",") out += token + newLine();
+    else if (token === ":") out += ": ";
+    else out += /^[{[]/.test(token) ? token.replace(/\s/g, "") : token;
+  }
+  return out;
+}
