@@ -97,8 +97,8 @@ app.post("/api/w/:token/replay", async (c) => {
 
 app.post("/api/w/:token/close", async (c) => {
   const { ledger, secret } = workspace(c);
-  const { seq, appId } = await input(c);
-  await ledger.close(secret, Number(seq), String(appId));
+  const { seq, appId, closed } = await input(c);
+  await ledger.setClosed(secret, Number(seq) || 0, String(appId), closed !== false);
   return c.json({ ok: true });
 });
 
@@ -130,6 +130,12 @@ app.patch("/api/w/:token/apps/:appId", async (c) => {
 app.delete("/api/w/:token/apps/:appId", async (c) => {
   const { ledger, secret } = workspace(c);
   await ledger.removeApp(secret, c.req.param("appId"));
+  return c.json({ ok: true });
+});
+
+app.post("/api/w/:token/apps/:appId/probe", async (c) => {
+  const { ledger, secret } = workspace(c);
+  await ledger.probeNow(secret, c.req.param("appId"));
   return c.json({ ok: true });
 });
 

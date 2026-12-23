@@ -178,7 +178,7 @@ export class Lane extends DurableObject<Env> {
       for (const seq of new Set(seqs)) {
         const state = states[seq];
         if (!state) result.unknown.push(seq);
-        else if (state === "needs_you" || state === "closed" || (again && state === "delivered")) {
+        else if (state === "needs_you" || (again && state === "delivered")) {
           this.sql.exec(
             "UPDATE deliveries SET state = 'waiting', strikes = 0, next_at = 0, replayed = 1, rev = ? WHERE seq = ?",
             ++this.rev, seq);
@@ -191,13 +191,20 @@ export class Lane extends DurableObject<Env> {
     return result;
   }
 
-  close(seqs: number[]) {
+  /** Riya dealt with this one herself, or changed her mind about that. */
+  setClosed(seq: number, closed: boolean) {
+    const [from, to] = closed ? ["needs_you", "closed"] : ["closed", "needs_you"];
     this.ctx.storage.transactionSync(() => {
-      for (const seq of seqs) {
-        this.sql.exec("UPDATE deliveries SET state = 'closed', rev = ? WHERE seq = ? AND state = 'needs_you'", ++this.rev, seq);
-      }
+      this.sql.exec("UPDATE deliveries SET state = ?, rev = ? WHERE seq = ? AND state = ?", to!, ++this.rev, seq, from!);
       this.resolveSetAsideAlert();
     });
+  }
+
+  /** Riya says the app is fixed: probe it now instead of at the next interval. */
+  probeNow() {
+    if (this.breaker.state !== "paused") return;
+    this.saveBreaker({ ...this.breaker, nextProbeAt: Date.now(), probes: 0 });
+    this.schedule();
   }
 
   /** Loads a made-up past, so a new workspace has something to look at. */

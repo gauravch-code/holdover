@@ -203,9 +203,9 @@ export class Ledger extends DurableObject<Env> {
     return result;
   }
 
-  async close(secret: string, seq: number, appId: string) {
+  async setClosed(secret: string, seq: number, appId: string, closed: boolean) {
     this.check(secret);
-    if (this.apps().some((a) => a.id === appId)) await this.lane(appId).close([seq]);
+    if (this.apps().some((a) => a.id === appId)) await this.lane(appId).setClosed(seq, closed);
   }
 
   // ---- Settings ------------------------------------------------------------
@@ -297,6 +297,11 @@ export class Ledger extends DurableObject<Env> {
       this.sql.exec("DELETE FROM apps WHERE id = ?", appId);
     });
     await this.destroyApp(app);
+  }
+
+  async probeNow(secret: string, appId: string) {
+    this.check(secret);
+    if (this.apps().some((a) => a.id === appId)) await this.lane(appId).probeNow();
   }
 
   async setTestMode(secret: string, appId: string, mode: TestMode, forMs: number | null) {
