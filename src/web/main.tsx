@@ -1,5 +1,5 @@
 import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource-variable/besley/wght.css";
+import "@fontsource-variable/national-park/wght.css";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Bench, createWorkspace } from "./bench";
@@ -11,14 +11,7 @@ import { Recorder } from "./recorder";
 import { go, link, setBase, usePath } from "./routes";
 import { Store, useStore } from "./store";
 import { stuckDeliveries } from "./story";
-import "@fontsource-variable/national-park/wght.css";
 import "./style.css";
-import "./look-b.css";
-
-// Only while choosing: ?look=a or ?look=b, remembered for this tab.
-const look = new URLSearchParams(location.search).get("look");
-if (look) sessionStorage.setItem("look", look);
-document.documentElement.dataset.look = sessionStorage.getItem("look") ?? "b";
 
 const REMEMBERED = "holdover.workspace";
 
