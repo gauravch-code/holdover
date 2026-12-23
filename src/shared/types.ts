@@ -7,7 +7,12 @@ export type TestMode = "working" | "failing" | "slow" | "refusing";
 export type LaneState = "healthy" | "paused" | "probing" | "recovering";
 
 /** Where one event stands with one app. */
-export type DeliveryState = "waiting" | "sending" | "delivered" | "needs_you";
+export type DeliveryState =
+  | "waiting"
+  | "sending"
+  | "delivered"
+  | "needs_you"
+  | "closed"; // Riya dealt with it herself
 
 export type AttemptOutcome =
   | "delivered"
@@ -15,6 +20,9 @@ export type AttemptOutcome =
   | "failed" // the app was unreachable or broke
   | "timed_out"
   | "interrupted"; // we stopped mid-delivery and can't know if it arrived
+
+/** Why we sent it when we did. */
+export type AttemptTrigger = "first" | "retry" | "probe" | "replay";
 
 export interface Source {
   id: string;
@@ -30,6 +38,8 @@ export interface App {
   url: string | null;
   alertAfterMinutes: number;
   sourceIds: string[];
+  /** Only for test apps. `until` is when it goes back to working by itself. */
+  test: { mode: TestMode; until: number | null } | null;
 }
 
 export interface EventSummary {
@@ -83,7 +93,6 @@ export interface LaneView {
   alerts: Alert[];
   /** Only the deliveries that changed since the caller's revision. */
   deliveries: Delivery[];
-  testMode: { mode: TestMode; until: number | null } | null;
 }
 
 export interface Changes {
@@ -102,6 +111,7 @@ export interface Attempt {
   at: number;
   ms: number;
   outcome: AttemptOutcome;
+  trigger: AttemptTrigger;
   status: number | null;
   note: string;
 }
@@ -122,7 +132,8 @@ export interface EventDetail extends EventSummary {
 export type ReplayAction =
   | "send" // failed or never sent: will be sent
   | "skip_delivered" // already accepted: left alone
-  | "skip_in_progress"; // already queued: will go out on its own
+  | "skip_in_progress" // already queued: will go out on its own
+  | "skip_closed"; // Riya closed it
 
 export interface ReplayLine {
   seq: number;
